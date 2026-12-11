@@ -99,6 +99,12 @@ def case_symlink_crate(pkg, crates, sums):
     return sums
 
 
+def case_non_ascii(pkg, crates, sums):
+    # A manifest that decodes as UTF-8 but not as ASCII. The script refuses it
+    # before parsing, and no ASCII fixture can reach that refusal.
+    return sums.replace("stellar-agent-core", "stellar-agent-cor\u00e9", 1)
+
+
 def case_unexpected_crate_name(pkg, crates, sums):
     (pkg / "README.crate").write_bytes(b"x")
     return sums
@@ -122,6 +128,7 @@ CASES = [
     ("entry for another version", case_other_version, VERSION, 1, "malformed line"),
     ("symlinked crate", case_symlink_crate, VERSION, 1, "not a regular file"),
     ("unexpected crate file name", case_unexpected_crate_name, VERSION, 1, "unexpected crate file name"),
+    ("non-ASCII sums", case_non_ascii, VERSION, 1, "not ASCII"),
     ("version argument with a shell metacharacter", case_equal, "1.2.3;true", 1, "does not match"),
 ]
 
@@ -138,7 +145,7 @@ def main():
                 (pkg / name).write_bytes(data)
             sums = mutate(pkg, CRATES, sums_text(CRATES))
             sums_path = tmp / "SHA256SUMS"
-            sums_path.write_bytes(sums.encode("ascii"))
+            sums_path.write_bytes(sums.encode("utf-8"))
             result = subprocess.run(
                 [sys.executable, str(SCRIPT), str(sums_path), str(pkg), version],
                 capture_output=True, text=True, check=False,
